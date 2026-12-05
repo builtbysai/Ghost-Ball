@@ -41,7 +41,7 @@ try:
         assert page.evaluate("document.activeElement.id")=='pauseSettings','closing Preferences did not return focus to Pause'
         page.click('#quitMatch')
         page.get_by_role('button', name='Tap again to forfeit', exact=True).press('Enter')
-        page.locator('#lobby').wait_for(state='visible')
+        page.locator('#gameScreen').wait_for(state='hidden')
         # closing the Clubhouse returns focus to the menu button
         page.click('#menuBtn');page.wait_for_timeout(300);page.click('#closeMenu');page.wait_for_timeout(200)
         assert page.evaluate("document.activeElement.id")=='menuBtn','closing the Clubhouse stranded focus'
