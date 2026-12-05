@@ -289,7 +289,12 @@ with sync_playwright() as p:
         page.mouse.up()
         assert page.locator('#gameScreen').get_attribute('data-shots')=='1', 'captured release fired twice'
         page.locator('#pauseButton').click()
-        page.locator('#quitMatch').click()
+        quit_button = page.locator('#quitMatch')
+        quit_button.click()
+        assert quit_button.inner_text() == 'Tap again to forfeit', 'forfeit confirmation did not appear'
+        assert page.locator('#gameScreen').is_visible(), 'first tap hid the game'
+        assert page.locator('.table-flight').count() == 0, 'first tap started the reverse flight'
+        quit_button.click()
         page.wait_for_timeout(500)
         assert page.locator('.table-flight').count() == 1, 'reverse flight not started'
         page.wait_for_timeout(1220)
