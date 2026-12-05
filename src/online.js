@@ -57,16 +57,17 @@ export function broadcastTransport(code){
 export async function trysteroTransport(code,{appId='ghostball-pool-v1',loader=()=>import('../vendor/trystero-nostr.js')}={}){
  const {joinRoom}=await loader();
  const room=joinRoom({appId},normalizeRoomCode(code));
- const [send,get]=room.makeAction('gb');
+ const action=room.makeAction('gb');
  const handlers=[],joined=[],left=[];let peer=null;
- room.onPeerJoin(id=>{if(peer)return;peer=id;joined.forEach(h=>h());});
- room.onPeerLeave(id=>{if(id!==peer)return;peer=null;left.forEach(h=>h());});
- get((data,id)=>{if(id===peer)handlers.forEach(h=>h(data));});
+ room.onPeerJoin=id=>{if(peer)return;peer=id;joined.forEach(h=>h());};
+ room.onPeerLeave=id=>{if(id!==peer)return;peer=null;left.forEach(h=>h());};
+ action.onMessage=(data,{peerId})=>{if(peerId===peer)handlers.forEach(h=>h(data));};
  return {
-  send(message){if(peer)send(message,peer);},
+  // A peer may disconnect while an asynchronous send is in flight.
+  send(message){if(peer)action.send(message,{target:peer}).catch(()=>{});},
   onMessage(fn){handlers.push(fn);},
   onPeer(join,leave){joined.push(join);left.push(leave);},
-  close(){try{room.leave();}catch{}}
+  close(){room.onPeerJoin=null;room.onPeerLeave=null;action.onMessage=null;peer=null;room.leave().catch(()=>{});}
  };
 }
 
