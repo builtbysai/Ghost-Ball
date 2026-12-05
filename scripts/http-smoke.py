@@ -13,6 +13,11 @@ try:
  with sync_playwright() as p:
   browser=p.chromium.launch(headless=True,executable_path=os.environ.get('CHROMIUM_BIN') or shutil.which('google-chrome'),args=['--no-sandbox'])
   context=browser.new_context(viewport={'width':844,'height':390},service_workers='block')
+  # Keep the localhost module smoke independent of third-party telemetry.
+  context.route(
+   'https://static.cloudflareinsights.com/beacon.min.js',
+   lambda route: route.fulfill(content_type='text/javascript', body=''),
+  )
   page=context.new_page();errors=[];failures=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
   page.on('requestfailed',lambda r:failures.append(r.url))
