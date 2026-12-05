@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../src/game.js';
-import {OnlineSession,loopbackPair,makeRoomCode,validRoomCode,normalizeRoomCode,joinLink} from '../src/online.js';
+import {OnlineSession,loopbackPair,makeRoomCode,validRoomCode,normalizeRoomCode,joinLink,trysteroTransport} from '../src/online.js';
 import {authoritativeDigest} from '../src/private-match-protocol.js';
 
 const tick=()=>new Promise(r=>setTimeout(r,0));
@@ -27,6 +27,43 @@ test('room codes are six unambiguous characters and links round-trip',()=>{
  assert.equal(normalizeRoomCode(' ab-c d23 '),'ABCD23');
  assert.ok(validRoomCode('abcd23'));assert.ok(!validRoomCode('ABC'));assert.ok(!validRoomCode('ABCDE0'));
  assert.equal(joinLink('abcd23','https://x.test/'),'https://x.test/?join=ABCD23');
+});
+
+test('Trystero actions send to the active peer and receive peer IDs from message context',async()=>{
+ const sent=[],received=[],connections=[];
+ const action={onMessage:null,async send(message,options){sent.push({message,options});}};
+ const room={
+  onPeerJoin:null,onPeerLeave:null,
+  makeAction(name){assert.equal(name,'gb');return action;},
+  async leave(){connections.push('closed');}
+ };
+ const transport=await trysteroTransport('abcd23',{loader:async()=>({
+  joinRoom(config,code){assert.equal(config.appId,'ghostball-pool-v1');assert.equal(code,'ABCD23');return room;}
+ })});
+ transport.onMessage(message=>received.push(message));
+ transport.onPeer(()=>connections.push('joined'),()=>connections.push('left'));
+
+ room.onPeerJoin('first');
+ room.onPeerJoin('other');
+ transport.send('hello');
+ action.onMessage('ignore',{peerId:'other'});
+ action.onMessage('welcome',{peerId:'first'});
+ room.onPeerLeave('other');
+ room.onPeerLeave('first');
+ transport.send('while disconnected');
+ room.onPeerJoin('replacement');
+ transport.send('hello again');
+ transport.close();
+
+ assert.deepEqual(sent,[
+  {message:'hello',options:{target:'first'}},
+  {message:'hello again',options:{target:'replacement'}}
+ ]);
+ assert.deepEqual(received,['welcome']);
+ assert.deepEqual(connections,['joined','left','joined','closed']);
+ assert.equal(action.onMessage,null);
+ assert.equal(room.onPeerJoin,null);
+ assert.equal(room.onPeerLeave,null);
 });
 
 test('a guest joining gets the host table and both replicas start identical',async()=>{
