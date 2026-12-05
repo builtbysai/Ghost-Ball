@@ -1,6 +1,6 @@
 """Load the actual versioned HTML, CSS and ESM graph over localhost."""
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
@@ -132,7 +132,7 @@ try:
   page.locator('#menuBtn').click()
   page.locator('#menuSettings').click()
   page.locator('#openRecord').click()
-  assert page.locator('#recordDrills').inner_text()=='3 / 10','local record omitted earned drill'
+  expect(page.locator('#recordDrills'), 'local record omitted earned drill').to_have_text('3 / 10')
   assert page.locator('#recordMatches').inner_text()=='0','skill artificially inflated match ledger'
   page.locator('#closeRecord').click()
   page.locator('#closeSettings').click()
