@@ -85,7 +85,8 @@ try:
   assert page.locator('#gameScreen').get_attribute('data-shots')=='0','drill replay did not reset'
   page.locator('#pauseButton').click()
   page.locator('#quitMatch').click()
-  page.wait_for_timeout(1850)
+  page.get_by_role('button', name='Tap again to forfeit', exact=True).click()
+  page.locator('#lobby').wait_for(state='visible')
   assert page.locator('#lobby').is_visible(),'drill failed to return to menu'
   page.locator('#menuBtn').click()
   page.locator('#menuChallenges').click()
@@ -106,7 +107,8 @@ try:
   page.locator('#playAgain').click()
   page.locator('#pauseButton').click()
   page.locator('#quitMatch').click()
-  page.wait_for_timeout(1850)
+  page.get_by_role('button', name='Tap again to forfeit', exact=True).click()
+  page.locator('#lobby').wait_for(state='visible')
   assert page.locator('#roomMasteryCount').inner_text()=='1 / 3', 'the verified bank must earn Foundry skill mastery'
   assert 'RIVAL MATCH' in page.locator('#roomMasteryNext').inner_text()
   # A real upper-cushion bank on the fifth hall earns its own permanent receipt.
@@ -123,7 +125,8 @@ try:
   assert page.evaluate("JSON.parse(localStorage.getItem('ghostball-progress-v1')).drills['midnight-bank']")==1
   page.locator('#pauseButton').click()
   page.locator('#quitMatch').click()
-  page.wait_for_timeout(1850)
+  page.get_by_role('button', name='Tap again to forfeit', exact=True).click()
+  page.locator('#lobby').wait_for(state='visible')
   assert page.locator('#roomMasteryCount').inner_text()=='1 / 3', 'actual upper bank must earn Afterhours mastery'
   assert 'RIVAL MATCH' in page.locator('#roomMasteryNext').inner_text()
   page.locator('#menuBtn').click()
