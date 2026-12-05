@@ -1,6 +1,6 @@
 """Load the actual versioned HTML, CSS and ESM graph over localhost."""
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
@@ -85,7 +85,8 @@ try:
   assert page.locator('#gameScreen').get_attribute('data-shots')=='0','drill replay did not reset'
   page.locator('#pauseButton').click()
   page.locator('#quitMatch').click()
-  page.wait_for_timeout(1850)
+  page.get_by_role('button', name='Tap again to forfeit', exact=True).click()
+  page.locator('#gameScreen').wait_for(state='hidden')
   assert page.locator('#lobby').is_visible(),'drill failed to return to menu'
   page.locator('#menuBtn').click()
   page.locator('#menuChallenges').click()
@@ -106,7 +107,8 @@ try:
   page.locator('#playAgain').click()
   page.locator('#pauseButton').click()
   page.locator('#quitMatch').click()
-  page.wait_for_timeout(1850)
+  page.get_by_role('button', name='Tap again to forfeit', exact=True).click()
+  page.locator('#gameScreen').wait_for(state='hidden')
   assert page.locator('#roomMasteryCount').inner_text()=='1 / 3', 'the verified bank must earn Foundry skill mastery'
   assert 'RIVAL MATCH' in page.locator('#roomMasteryNext').inner_text()
   # A real upper-cushion bank on the fifth hall earns its own permanent receipt.
@@ -123,13 +125,14 @@ try:
   assert page.evaluate("JSON.parse(localStorage.getItem('ghostball-progress-v1')).drills['midnight-bank']")==1
   page.locator('#pauseButton').click()
   page.locator('#quitMatch').click()
-  page.wait_for_timeout(1850)
+  page.get_by_role('button', name='Tap again to forfeit', exact=True).click()
+  page.locator('#gameScreen').wait_for(state='hidden')
   assert page.locator('#roomMasteryCount').inner_text()=='1 / 3', 'actual upper bank must earn Afterhours mastery'
   assert 'RIVAL MATCH' in page.locator('#roomMasteryNext').inner_text()
   page.locator('#menuBtn').click()
   page.locator('#menuSettings').click()
   page.locator('#openRecord').click()
-  assert page.locator('#recordDrills').inner_text()=='3 / 10','local record omitted earned drill'
+  expect(page.locator('#recordDrills'), 'local record omitted earned drill').to_have_text('3 / 10')
   assert page.locator('#recordMatches').inner_text()=='0','skill artificially inflated match ledger'
   page.locator('#closeRecord').click()
   page.locator('#closeSettings').click()
